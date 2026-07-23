@@ -11,11 +11,13 @@ import type { UniversalProjectModel } from '../domain/models/universal-project.j
 import type { DetectorResult } from '../discovery/detectors/detector.interface.js';
 import { RepositoryScanner } from '../discovery/scanning/repository-scanner.js';
 import { ComponentDiscovery } from '../discovery/components/component-discovery.js';
+import { RelationshipDiscovery } from '../discovery/relationships/relationship-discovery.js';
 
 export class DiscoveryEngine {
   private readonly registry: DetectorRegistry;
   private readonly repositoryScanner: RepositoryScanner;
   private readonly componentDiscovery: ComponentDiscovery;
+  private readonly relationshipDiscovery: RelationshipDiscovery;
 
   constructor() {
     this.registry = new DetectorRegistry([
@@ -26,6 +28,7 @@ export class DiscoveryEngine {
     ]);
     this.repositoryScanner = new RepositoryScanner();
     this.componentDiscovery = new ComponentDiscovery();
+    this.relationshipDiscovery = new RelationshipDiscovery();
   }
 
   analyzeRepository(repositoryPath: string): UniversalProjectModel {
@@ -48,6 +51,7 @@ export class DiscoveryEngine {
       const detectorResults = this.registry.run(context);
       const repositoryStructure = this.repositoryScanner.scanRepository(resolvedPath);
       const components = this.componentDiscovery.discoverComponents(repositoryStructure.files);
+      const { relationships, externalDependencies, unresolvedDependencies } = this.relationshipDiscovery.discoverRelationships(components, resolvedPath);
 
       const manifests = detectorResults
         .filter((result) => result.factType === 'manifest')
@@ -116,6 +120,10 @@ export class DiscoveryEngine {
         repositoryStructure,
         components,
         componentStatistics: this.createComponentStatistics(components),
+        relationships,
+        externalDependencies,
+        unresolvedDependencies,
+        relationshipStatistics: this.createRelationshipStatistics(relationships),
         evidence,
       };
     } catch (error) {
@@ -137,6 +145,15 @@ export class DiscoveryEngine {
       infrastructure: components.filter((component) => component.type === 'INFRASTRUCTURE').length,
       tests: components.filter((component) => component.type === 'TEST').length,
       unknown: components.filter((component) => component.type === 'UNKNOWN').length,
+    };
+  }
+
+  private createRelationshipStatistics(relationships: Array<{ type: string }>) {
+    return {
+      total: relationships.length,
+      imports: relationships.filter((relationship) => relationship.type === 'IMPORTS').length,
+      dependsOn: relationships.filter((relationship) => relationship.type === 'DEPENDS_ON').length,
+      contains: relationships.filter((relationship) => relationship.type === 'CONTAINS').length,
     };
   }
 

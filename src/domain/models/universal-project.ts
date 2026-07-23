@@ -2,6 +2,7 @@ import type { Confidence } from './confidence.js';
 import type { EvidenceRecord } from './evidence.js';
 import type { ComponentStatistics, UniversalComponent } from './universal-component.js';
 import type { RepositoryStructure } from './repository-structure.js';
+import type { ExternalDependency, RelationshipStatistics, UniversalRelationship, UnresolvedDependency } from './universal-relationship.js';
 
 export type ProjectKind = 'application' | 'library' | 'service' | 'tool' | 'unknown';
 
@@ -34,5 +35,9 @@ export interface UniversalProjectModel {
   repositoryStructure: RepositoryStructure;
   components: UniversalComponent[];
   componentStatistics: ComponentStatistics;
+  relationships: UniversalRelationship[];
+  externalDependencies: ExternalDependency[];
+  unresolvedDependencies: UnresolvedDependency[];
+  relationshipStatistics: RelationshipStatistics;
   evidence: EvidenceRecord[];
 }
